@@ -10,7 +10,7 @@ jobs:
   native:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch submodules (shallow)
         run: |
           chmod +x scripts/fetch-submodules.sh
@@ -45,7 +45,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch submodules (shallow)
         run: |
           chmod +x scripts/fetch-submodules.sh
