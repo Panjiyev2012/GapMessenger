@@ -205,7 +205,7 @@ jobs:
         with:
           name: android-signed-apk
           path: ${{ runner.temp }}/telegram-release
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Publish APK and Android feed through Bot API
@@ -258,7 +258,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: forkgram/TelegramAndroid
           path: ${{ runner.temp }}/android-announcement
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Upload signed stable APK as a new channel post
@@ -321,7 +321,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: forkgram/TelegramAndroid
           path: ${{ runner.temp }}/telegram-release
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Check or publish only the pinned 13.2.5.0 APK
@@ -368,7 +368,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Verify original optional run and extract its exact upload receipt
@@ -471,7 +471,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: forkgram/TelegramAndroid
           path: ${{ runner.temp }}/telegram-release
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Verify signed APK digest and build provenance
