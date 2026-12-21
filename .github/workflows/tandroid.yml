@@ -111,7 +111,7 @@ jobs:
           ./gradlew :TMessagesProj_App:assembleAfatRelease -PunsignedCiRelease=true
       - name: Upload unsigned APK
         if: steps.mode.outputs.mode != 'ci'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-unsigned-apk
           path: TMessagesProj_App/build/outputs/apk/afat/release/app.apk
@@ -179,7 +179,7 @@ jobs:
           fi
       - name: Upload signed APK
         if: needs.build.outputs.mode != 'verify'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-signed-apk
           path: signed/
