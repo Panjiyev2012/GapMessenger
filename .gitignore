@@ -1,0 +1,19 @@
+# Build outputs
+**/build/
+**/.gradle/
+*.apk
+*.aab
+*.log
+
+# Local config
+local.properties
+key.properties
+*.jks
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Local-only caches
+.cxx/
