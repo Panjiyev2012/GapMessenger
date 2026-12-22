@@ -1,0 +1,111 @@
+name: Build Gap
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch submodules (shallow)
+        run: |
+          chmod +x scripts/fetch-submodules.sh
+          bash scripts/fetch-submodules.sh
+      - name: Install native build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq meson ninja-build nasm yasm pkg-config gperf autoconf automake libtool bison flex gettext texinfo
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /usr/local/share/powershell
+          for d in "$ANDROID_HOME"/ndk/*; do
+            case "$d" in *27.2.12479018) ;; *) sudo rm -rf "$d" ;; esac
+          done
+          df -h /
+      - name: Limit to arm64-v8a
+        run: sed -i "s/, 'arm', 'arm64'/, 'arm64'/" TMessagesProj/build.gradle
+      - name: Cache native deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            TMessagesProj/jni/prebuild/build
+            TMessagesProj/jni/prebuild/lib
+          key: native-deps-${{ hashFiles('scripts/submodule-commits.txt', 'TMessagesProj/jni/prebuild/**') }}
+          restore-keys: native-deps-
+      - name: Build native dependencies
+        run: ./gradlew :TMessagesProj:buildNativeDeps -Parm64-v8a --stacktrace
+
+  apk:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch submodules (shallow)
+        run: |
+          chmod +x scripts/fetch-submodules.sh
+          bash scripts/fetch-submodules.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install native build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq meson ninja-build nasm yasm pkg-config gperf autoconf automake libtool bison flex gettext texinfo
+      - name: Install SDK components
+        run: |
+          export SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /usr/local/share/powershell
+          for d in "$ANDROID_HOME"/ndk/*; do
+            case "$d" in *27.2.12479018) ;; *) sudo rm -rf "$d" ;; esac
+          done
+          df -h /
+      - name: Limit to arm64-v8a
+        run: sed -i "s/, 'arm', 'arm64'/, 'arm64'/" TMessagesProj/build.gradle
+      - name: Restore native deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            TMessagesProj/jni/prebuild/build
+            TMessagesProj/jni/prebuild/lib
+          key: native-deps-${{ hashFiles('scripts/submodule-commits.txt', 'TMessagesProj/jni/prebuild/**') }}
+          restore-keys: native-deps-
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+      - name: Build AfatDebug APK
+        run: ./gradlew assembleAfatDebug -Parm64-v8a -x :TMessagesProj:buildNativeDeps --stacktrace
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gap-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+      - name: Publish release (only on version tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          generate_release_notes: true

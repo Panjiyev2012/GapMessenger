@@ -1,0 +1,27 @@
+# Build outputs
+**/build/
+**/.gradle/
+*.apk
+*.aab
+*.log
+
+# Local config / secrets
+local.properties
+key.properties
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+firebase-adminsdk*.json
+.env
+.env.*
+*.pem
+*.p12
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Local-only caches
+.cxx/

@@ -1,0 +1,42 @@
+name: FixSense AI Auto-Fix
+
+on:
+  workflow_run:
+    workflows: ["Build APK"]
+    types:
+      - completed
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  fixsense:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout failed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      - name: Download failed workflow logs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run view "${{ github.event.workflow_run.id }}" --log > failed.log || true
+          wc -l failed.log
+
+      - name: Analyze logs with FixSense AI and open Pull Request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          FIXSENSE_API_KEY: ${{ secrets.FIXSENSE_API_KEY }}
+          FIXSENSE_API_URL: ${{ vars.FIXSENSE_API_URL }}
+          FIXSENSE_MODEL: ${{ vars.FIXSENSE_MODEL }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: python3 scripts/fixsense.py

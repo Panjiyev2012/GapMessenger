@@ -1,0 +1,37 @@
+# Codemagic CI for Gap — manual builds only.
+# No `triggering` section on purpose: builds start only from the Codemagic UI button.
+workflows:
+  gap-android-build:
+    name: gap-android-build
+    max_build_duration: 60
+    environment:
+      java: 17
+      ndk: 27.2.12479018
+    scripts:
+      - name: Fetch git submodules
+        script: |
+          chmod +x scripts/fetch-submodules.sh
+          bash scripts/fetch-submodules.sh
+
+      - name: Install native build tools (macOS)
+        script: |
+          brew install ninja cmake meson nasm yasm pkg-config gperf autoconf automake libtool bison flex gettext || true
+
+      - name: Configure Android SDK
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          chmod +x ./gradlew
+          export SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -1)
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build arm64-v8a debug APK
+        script: |
+          sed -i.bak "s/, 'arm', 'arm64'/, 'arm64'/" TMessagesProj/build.gradle
+          ./gradlew assembleAfatDebug -Parm64-v8a --stacktrace
+
+    artifacts:
+      - TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
