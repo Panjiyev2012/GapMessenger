@@ -76,7 +76,7 @@ public class BuildVars {
     // Mask only avoids plain-text credentials in the APK; it is obfuscation, not real secret protection.
     private static final byte[] API_KEY_MASK = new byte[]{0x47, 0x61, 0x70, 0x2D, 0x41, 0x50, 0x49};
 
-    private static int decodeApiId(byte[] encoded) {
+    private static int decodeApiId(int[] encoded) {
         long value = 0;
         for (int i = 0; i < encoded.length; i++) {
             value = (value << 8) | ((encoded[i] ^ API_KEY_MASK[i % API_KEY_MASK.length]) & 0xFF);
