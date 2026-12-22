@@ -64,14 +64,33 @@ public class BuildVars {
         }
 
         BUILD_VERSION_STRING = BuildConfig.VERSION_NAME;
-        APP_ID = BuildConfig.APP_ID;
-        APP_HASH = BuildConfig.APP_HASH;
+        APP_ID = decodeApiId(BuildConfig.APP_ID_ENC);
+        APP_HASH = decodeApiHash(BuildConfig.APP_HASH_ENC);
         PLAYSTORE_APP_URL = "";
         DEBUG_VERSION = false;
         CHECK_UPDATES = (BuildConfig.CHECK_UPDATES != 0);
     }
     public static int USER_ID_OWNER = BuildConfig.USER_ID_OWNER;
     public static String USER_REPO = BuildConfig.USER_REPO;
+
+    // Mask only avoids plain-text credentials in the APK; it is obfuscation, not real secret protection.
+    private static final byte[] API_KEY_MASK = new byte[]{0x47, 0x61, 0x70, 0x2D, 0x41, 0x50, 0x49};
+
+    private static int decodeApiId(byte[] encoded) {
+        long value = 0;
+        for (int i = 0; i < encoded.length; i++) {
+            value = (value << 8) | ((encoded[i] ^ API_KEY_MASK[i % API_KEY_MASK.length]) & 0xFF);
+        }
+        return (int) value;
+    }
+
+    private static String decodeApiHash(byte[] encoded) {
+        char[] chars = new char[encoded.length];
+        for (int i = 0; i < encoded.length; i++) {
+            chars[i] = (char) ((encoded[i] ^ API_KEY_MASK[i % API_KEY_MASK.length]) & 0xFF);
+        }
+        return new String(chars);
+    }
 
     public static boolean useInvoiceBilling() {
         return true;

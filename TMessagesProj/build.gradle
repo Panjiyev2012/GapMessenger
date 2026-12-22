@@ -133,6 +133,18 @@ if (localPropsFile.exists()) {
 def effectiveAppId = System.getenv('APP_ID') ?: localProps.getProperty('APP_ID') ?: project.findProperty('APP_ID') ?: '0'
 def effectiveAppHash = System.getenv('APP_HASH') ?: localProps.getProperty('APP_HASH') ?: project.findProperty('APP_HASH') ?: ''
 
+// XOR-mask credentials so they never appear as plain text in BuildConfig / dex.
+def apiKeyMask = [0x47, 0x61, 0x70, 0x2D, 0x41, 0x50, 0x49] as byte[]
+def encodeApiBytes = { String s ->
+    byte[] raw = s.getBytes('UTF-8')
+    (0..<raw.length).collect { i ->
+        int b = (raw[i] ^ apiKeyMask[i % apiKeyMask.length]) & 0xFF
+        b > 127 ? b - 256 : b
+    }
+}
+def encodedAppId = encodeApiBytes(effectiveAppId.toString()).join(',')
+def encodedAppHash = encodeApiBytes(effectiveAppHash.toString()).collect { "(byte)$it" }.join(',')
+
 def isWindows = String.valueOf(DefaultNativePlatform.currentOperatingSystem.toFamilyName() == OperatingSystemFamily.WINDOWS)
 android {
     compileSdk 36
@@ -173,8 +185,8 @@ android {
         multiDexEnabled true
 
         //obtain your own keys at https://core.telegram.org/api/obtaining_api_id
-        buildConfigField 'int', 'APP_ID', effectiveAppId.toString()
-        buildConfigField 'String', 'APP_HASH', getStringForConfig(effectiveAppHash.toString().replace('"', '\\"'))
+        buildConfigField 'int[]', 'APP_ID_ENC', '{' + encodedAppId + '}'
+        buildConfigField 'byte[]', 'APP_HASH_ENC', 'new byte[]{' + encodedAppHash + '}'
         buildConfigField 'int', 'USER_ID_OWNER', USER_ID_OWNER
         buildConfigField 'String', 'USER_REPO', getStringForConfig(USER_REPO)
         buildConfigField 'int', 'CHECK_UPDATES', CHECK_UPDATES
