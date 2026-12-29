@@ -105,7 +105,7 @@ jobs:
           if-no-files-found: error
       - name: Publish release (only on version tag)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           generate_release_notes: true
